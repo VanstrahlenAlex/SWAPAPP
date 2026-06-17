@@ -2,18 +2,39 @@
 pragma solidity ^0.8.35;
 
 import "./interfaces/IV2Router02.sol";
+import "../lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol";
+import "../lib/openzeppelin-contracts/contracts/token/ERC20/utils/SafeERC20.sol";
 
 
-contract SwappApp {
+
+contract SwapApp {
+	using SafeERC20 for IERC20;
 
 	address public V2Router02Address; 
+	event SwapTokens(address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOut);
 
 	constructor(address V2Router02Address_) {
 		V2Router02Address = V2Router02Address_;
 	}
 
-	function swapTokens() external {
-		IV2Router02(V2Router02Address).swapExactTokensForTokens(amountIn, amountOutMin, path, to, deadline);
+	function swapTokens(uint256 amountIn_, uint256 amountOutMin_, address[] memory path_, uint256 deadline_) external {
+		IERC20(path_[0]).safeTransferFrom(msg.sender, address(this), amountIn_);
+		IERC20(path_[0]).approve(V2Router02Address, amountIn_);
+
+		uint[] memory amountOuts = IV2Router02(V2Router02Address).swapExactTokensForTokens(amountIn_, amountOutMin_, path_, msg.sender, deadline_);
+
+		emit SwapTokens(path_[0], path_[path_.length - 1], amountIn_, amountOuts[amountOuts.length - 1]);
 	}
+
+
+
+
 }
 
+
+
+// Qué es un arbitraje en blockchain?
+	// Es cuando hay una diferencia en el precio de un mismo activo en diferentes exchanges.
+	// Ejemplo: ETH = 3000 USD en Uniswap y ETH = 3050 USD en Sushiswap.
+	// Yo puedo comprar ETH en Uniswap y venderlo en Sushiswap y obtener una ganancia de 50 USD.
+	// Eso es un arbitraje.
